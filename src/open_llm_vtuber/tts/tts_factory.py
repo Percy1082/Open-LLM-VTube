@@ -1,10 +1,30 @@
+"""TTS engine factory for dynamic engine instantiation.
+
+Provides a factory pattern for creating TTS engine instances based on
+configuration-specified engine types.
+"""
+
 from typing import Type
 from .tts_interface import TTSInterface
 
 
 class TTSFactory:
+    """Factory for creating TTS engine instances by engine type name."""
+
     @staticmethod
-    def get_tts_engine(engine_type, **kwargs) -> Type[TTSInterface]:
+    def get_tts_engine(engine_type: str, **kwargs) -> Type[TTSInterface]:
+        """Instantiate and return a TTS engine based on the given engine type.
+
+        Args:
+            engine_type: The TTS engine identifier (e.g. 'azure_tts', 'f5_tts').
+            **kwargs: Engine-specific configuration parameters.
+
+        Returns:
+            An instance of the requested TTS engine.
+
+        Raises:
+            ValueError: If the engine type is not recognized.
+        """
         if engine_type == "azure_tts":
             from .azure_tts import TTSEngine as AzureTTSEngine
 
@@ -210,6 +230,21 @@ class TTSFactory:
                 volume=kwargs.get("volume"),
                 normalize_audio=kwargs.get("normalize_audio"),
                 use_cuda=kwargs.get("use_cuda"),
+            )
+        elif engine_type == "f5_tts":
+            from .f5_tts import TTSEngine as F5TTSEngine
+
+            return F5TTSEngine(
+                ref_audio=kwargs.get("ref_audio", ""),
+                ref_text=kwargs.get("ref_text", ""),
+                model=kwargs.get("model", "F5TTS_v1_Base"),
+                device=kwargs.get("device", ""),
+                remove_silence=kwargs.get("remove_silence", False),
+                speed=kwargs.get("speed", 1.0),
+                cross_fade_duration=kwargs.get("cross_fade_duration", 0.15),
+                nfe_step=kwargs.get("nfe_step", 32),
+                cfg_strength=kwargs.get("cfg_strength", 2.0),
+                sway_sampling_coef=kwargs.get("sway_sampling_coef", -1.0),
             )
         else:
             raise ValueError(f"Unknown TTS engine type: {engine_type}")
